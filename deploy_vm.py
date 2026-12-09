@@ -36,14 +36,17 @@ def log(*a):
     print(*a, flush=True)
 
 
-def retry(fn, name, times=3):
+def retry(fn, name, times=2):
     last = None
     for i in range(times):
         try:
             return fn()
         except Exception as e:
+            msg = str(e)
+            log(f"      {name} 第 {i+1} 次失败：{type(e).__name__} {msg[:160]}")
             last = e
-            log(f"      {name} 第 {i+1} 次失败：{type(e).__name__} {str(e)[:120]}")
+            if any(k in msg for k in ("InvalidArgument", "FunctionNotFound", "already exist", "EntityAlreadyExists")):
+                raise
             time.sleep(3)
     raise last
 
@@ -61,6 +64,7 @@ def create_or_update():
         runtime="python3.12",
         handler="app.handler",
         memory_size=1024,
+        cpu=0.5,
         timeout=120,
         instance_concurrency=10,
         disk_size=512,
@@ -78,6 +82,7 @@ def create_or_update():
             runtime="python3.12",
             handler="app.handler",
             memory_size=1024,
+            cpu=0.5,
             timeout=120,
             instance_concurrency=10,
             code=code,
