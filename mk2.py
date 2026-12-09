@@ -17,7 +17,7 @@ cfg = open_api_models.Config(access_key_id=ak, access_key_secret=sk)
 tok = (os.environ.get("ALIBABA_CLOUD_SECURITY_TOKEN") or "").strip()
 if tok:
     cfg.security_token = tok
-cfg.endpoint = "fcv3.cn-beijing.aliyuncs.com"
+cfg.endpoint = "fcv3." + (os.environ.get("SGM_REGION") or "cn-beijing") + ".aliyuncs.com"
 cfg.connect_timeout = 60000
 cfg.read_timeout = 600000
 cfg.autoretry = False
