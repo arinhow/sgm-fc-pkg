@@ -1,7 +1,6 @@
 """在阿里云 Cloud Shell 内把 声轨音乐 后端部署到 FC 3.0（Python 3.12 Web 函数）。
 
-凭据直接复用 Cloud Shell 注入的环境变量：
-    ALIBABA_CLOUD_ACCESS_KEY_ID / ALIBABA_CLOUD_ACCESS_KEY_SECRET
+凭据复用 Cloud Shell 注入的 ALIBABA_CLOUD_ACCESS_KEY_ID / ALIBABA_CLOUD_ACCESS_KEY_SECRET。
 """
 import base64
 import json
@@ -39,9 +38,9 @@ def create_or_update():
     log(f"[1/3] 代码包 {size/1024/1024:.1f} MB -> base64 …")
     b64 = base64.b64encode(open(ZIP, "rb").read()).decode()
     log(f"      base64 {len(b64)/1024/1024:.1f} MB")
-
     code = fc_models.InputCodeLocation(zip_file=b64)
-    req = fc_models.CreateFunctionRequest(
+
+    body = fc_models.CreateFunctionInput(
         function_name=FUNC,
         description="声轨音乐 musicdl 后端 (Flask WSGI)",
         runtime="python3.12",
@@ -52,13 +51,14 @@ def create_or_update():
         disk_size=512,
         code=code,
         environment_variables={"PYTHONUNBUFFERED": "1"},
+        internet_access=True,
     )
     try:
-        r = client.create_function(req)
+        r = client.create_function(FUNC, fc_models.CreateFunctionRequest(body=body))
         log("[2/3] 已创建函数:", r.body.function_name)
     except Exception as e:
         log("[2/3] 创建失败，尝试更新：", type(e).__name__, str(e)[:300])
-        up = fc_models.UpdateFunctionRequest(
+        up = fc_models.UpdateFunctionInput(
             description="声轨音乐 musicdl 后端 (Flask WSGI)",
             runtime="python3.12",
             handler="app.handler",
@@ -67,26 +67,26 @@ def create_or_update():
             instance_concurrency=10,
             code=code,
         )
-        client.update_function(FUNC, up)
+        client.update_function(FUNC, fc_models.UpdateFunctionRequest(body=up))
         log("      已更新函数代码")
 
 
 def ensure_trigger():
+    cfg_json = json.dumps(
+        {"authType": "anonymous",
+         "methods": ["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS"]}
+    )
     try:
-        client.create_trigger(
-            FUNC,
-            fc_models.CreateTriggerRequest(
-                trigger_name="defaultTrigger",
-                trigger_type="http",
-                trigger_config=json.dumps(
-                    {"authType": "anonymous",
-                     "methods": ["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS"]}
-                ),
-            ),
+        tbody = fc_models.CreateTriggerInput(
+            trigger_name="defaultTrigger",
+            trigger_type="http",
+            trigger_config=cfg_json,
+            description="public http",
         )
+        client.create_trigger(FUNC, "defaultTrigger", fc_models.CreateTriggerRequest(body=tbody))
         log("[3/3] 已创建 HTTP 触发器（无需认证）")
     except Exception as e:
-        log("[3/3] 触发器已存在或创建失败：", str(e)[:200])
+        log("[3/3] 触发器已存在或创建失败：", str(e)[:250])
 
     time.sleep(2)
     t = client.get_trigger(FUNC, "defaultTrigger")
