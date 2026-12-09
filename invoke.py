@@ -1,5 +1,5 @@
+import json
 import os
-import sys
 
 from alibabacloud_tea_openapi import models as open_api_models
 from alibabacloud_fc20230330.client import Client
@@ -15,24 +15,27 @@ cfg.endpoint = "fcv3.cn-beijing.aliyuncs.com"
 cfg.read_timeout = 300000
 c = Client(cfg)
 
-path = sys.argv[1] if len(sys.argv) > 1 else "/api/ping"
-req = fc_models.InvokeFunctionRequest(
-    body=b"",
-    log_type="Tail",
-    headers={"x-fc-invocation-type": "Sync"},
-)
-r = c.invoke_function("soundtrack", req)
-print("=== body ===")
-try:
-    print(r.body.decode("utf-8", "replace")[:1500] if isinstance(r.body, bytes) else str(r.body)[:1500])
-except Exception as e:
-    print("body print err", e)
-print("=== headers ===")
-h = getattr(r, "headers", None)
-if h:
-    for k, v in dict(h).items():
-        lk = str(k).lower()
-        if lk.startswith("x-fc"):
-            print(k, "=", str(v)[:2000])
+fields = [f["name"] for f in fc_models.InvokeFunctionRequest._attribute_map["fields"]]
+print("REQ FIELDS:", fields, flush=True)
+
+kw = {}
+if "body" in fields:
+    kw["body"] = b""
+for cand in ("log_type", "x_fc_log_type"):
+    if cand in fields:
+        kw[cand] = "Tail"
+if "qualifier" in fields:
+    kw["qualifier"] = "LATEST"
+
+r = c.invoke_function("soundtrack", fc_models.InvokeFunctionRequest(**kw))
+print("--- resp attrs:", [a for a in dir(r) if not a.startswith("_")], flush=True)
+body = getattr(r, "body", None)
+if isinstance(body, bytes):
+    print("BODY:", body.decode("utf-8", "replace")[:1200])
 else:
-    print("no headers attr", [a for a in dir(r) if not a.startswith("_")])
+    print("BODY:", str(body)[:1200])
+h = getattr(r, "headers", None) or {}
+for k, v in dict(h).items():
+    lk = str(k).lower()
+    if lk.startswith("x-fc"):
+        print(str(k), "=", str(v)[:3000])
