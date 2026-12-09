@@ -26,6 +26,9 @@ cfg = open_api_models.Config(access_key_id=ak, access_key_secret=sk)
 if token:
     cfg.security_token = token
 cfg.endpoint = os.environ.get("SGM_EP") or f"fcv3.{REGION}.aliyuncs.com"
+cfg.connect_timeout = 60000
+cfg.read_timeout = 600000
+cfg.autoretry = False
 client = Client(cfg)
 
 
