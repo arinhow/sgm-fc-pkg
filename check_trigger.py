@@ -53,7 +53,7 @@ def add_trigger():
         qualifier="LATEST",
     )
     try:
-        client.create_trigger(FUNC, "defaultTrigger", fc_models.CreateTriggerRequest(body=body))
+        client.create_trigger(FUNC, fc_models.CreateTriggerRequest(body=body))
         log("触发器创建成功")
     except Exception as e:
         log("create_trigger 失败:", type(e).__name__, str(e)[:400])
