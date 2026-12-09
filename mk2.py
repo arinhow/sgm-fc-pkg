@@ -32,6 +32,7 @@ body = fc_models.CreateFunctionInput(
     handler="app.handler",
     memory_size=512,
     cpu=0.5,
+    disk_size=512,
     timeout=60,
     code=code,
     internet_access=True,
