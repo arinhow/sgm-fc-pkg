@@ -36,6 +36,18 @@ def log(*a):
     print(*a, flush=True)
 
 
+def retry(fn, name, times=3):
+    last = None
+    for i in range(times):
+        try:
+            return fn()
+        except Exception as e:
+            last = e
+            log(f"      {name} 第 {i+1} 次失败：{type(e).__name__} {str(e)[:120]}")
+            time.sleep(3)
+    raise last
+
+
 def create_or_update():
     size = os.path.getsize(ZIP)
     log(f"[1/3] 代码包 {size/1024/1024:.1f} MB -> base64 …")
@@ -57,10 +69,10 @@ def create_or_update():
         internet_access=True,
     )
     try:
-        r = client.create_function(FUNC, fc_models.CreateFunctionRequest(body=body))
+        r = retry(lambda: client.create_function(fc_models.CreateFunctionRequest(body=body)), "create")
         log("[2/3] 已创建函数:", r.body.function_name)
     except Exception as e:
-        log("[2/3] 创建失败，尝试更新：", type(e).__name__, str(e)[:300])
+        log("[2/3] 创建失败，改走更新：", type(e).__name__, str(e)[:200])
         up = fc_models.UpdateFunctionInput(
             description="声轨音乐 musicdl 后端 (Flask WSGI)",
             runtime="python3.12",
@@ -70,7 +82,7 @@ def create_or_update():
             instance_concurrency=10,
             code=code,
         )
-        client.update_function(FUNC, fc_models.UpdateFunctionRequest(body=up))
+        retry(lambda: client.update_function(FUNC, fc_models.UpdateFunctionRequest(body=up)), "update")
         log("      已更新函数代码")
 
 
