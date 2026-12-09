@@ -25,7 +25,7 @@ if not ak or not sk:
 cfg = open_api_models.Config(access_key_id=ak, access_key_secret=sk)
 if token:
     cfg.security_token = token
-cfg.endpoint = f"{REGION}.fc.aliyuncs.com"
+cfg.endpoint = os.environ.get("SGM_EP") or f"fcv3.{REGION}.aliyuncs.com"
 client = Client(cfg)
 
 
