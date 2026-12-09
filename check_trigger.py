@@ -23,7 +23,7 @@ def log(*a):
 
 
 def show():
-    r = client.get_function(FUNC)
+    r = client.get_function(FUNC, fc_models.GetFunctionRequest())
     b = r.body
     log("函数:", b.function_name, "| runtime:", b.runtime, "| handler:", b.handler,
         "| mem:", b.memory_size, "| cpu:", getattr(b, "cpu", None), "| timeout:", b.timeout)
